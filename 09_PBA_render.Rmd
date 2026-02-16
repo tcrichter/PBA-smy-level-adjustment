@@ -1,0 +1,954 @@
+---
+title: \fontsize{22}{22}\selectfont `r params$PBAtitle`
+subtitle: \fontsize{14}{14}\selectfont `r params$subtitle`
+geometry: "paperwidth=8.5in, paperheight=11in, margin=1in"
+output: 
+  pdf_document:
+    toc: no
+    number_section: true
+header-includes:
+  - \usepackage{booktabs}
+  - \usepackage{longtable}
+  - \usepackage{array}
+  - \usepackage{multirow}
+  - \usepackage{wrapfig}
+  - \usepackage{float}
+  - \usepackage{colortbl}
+  - \usepackage{pdflscape}
+  - \usepackage{tabu}
+  - \usepackage{threeparttable}
+  - \usepackage{threeparttablex}
+  - \usepackage[normalem]{ulem}
+  - \usepackage{makecell}
+  - \usepackage{lipsum}
+  - \usepackage[titles]{tocloft}
+  - \usepackage[utf8]{inputenc}
+  - \usepackage{fancyhdr}
+  - \usepackage{xparse}
+  - \usepackage{titlesec}
+  - \newcommand{\sectionbreak}{\clearpage\phantomsection}
+  - \usepackage{titletoc}
+  - \usepackage{lmodern}
+  - \usepackage[T1]{fontenc}
+  - \usepackage{mathtools}  
+  - \usepackage{xfrac}
+  - \usepackage{csquotes}
+
+params: 
+  PBAtitle: "PBAtitle"
+  subtitle: "subtitle"
+  file.index.n: "file.index.n"
+  software_name: "PBA Simulation Suite"
+  software_version: "v1.0.0"
+  software_doi: "https://doi.org/...number/zenodo.XXXXXXX"
+  software_repo: "https://github.com/...name/...repo"
+
+---
+
+```{r git_info, echo=FALSE, results='asis'}
+git_sha <- tryCatch(
+  system("git rev-parse --short HEAD", intern = TRUE),
+  error = function(e) NA_character_
+)
+
+git_sha <- if(length(git_sha) == 1) git_sha else NA_character_
+```
+
+<!-- ========================================================================
+     09_PBA_render.Rmd
+     
+     PDF REPORT GENERATOR
+     
+     This R Markdown file generates a comprehensive PDF report summarizing
+     the PBA simulation results. It is rendered via rmarkdown::render() 
+     from the 00_PBA_execution_multiple.R script.
+     
+     REPORT STRUCTURE:
+     
+       Cover Page     - Title, author, simulation metadata
+       Table of Contents
+       Section 1      - Simulation Parameters (Tables 1.1.1, 1.1.2)
+       Section 2      - Results and Evaluation
+                        2.1 Tables (2.1.1-2.1.3)
+                        2.2 Distribution Figures (2.2.1-2.2.12)
+       Section 3      - Bias Parameter Evaluation (Tables 3.1.1-3.2.2)
+       Section 4      - Quality Control (Tables 4.1.1, 4.2.1)
+       Section 5      - Appendix (keywords, equations, explanations)
+     
+     REQUIRED OBJECTS (must exist in environment before rendering):
+     
+       From 06_PBA_tables.R:
+         - kbl.params1, kbl.vardefs1        (Section 1)
+         - kbl.results1, kbl.resultsexp1,   (Section 2.1)
+           kbl.resultsgeo1
+         - kbl.Beta, kbl.BC1, kbl.MC1,      (Section 3.1)
+           kbl.totl.bias1
+         - kbl.imp1, kbl.imp2               (Section 3.2)
+         - kbl.MSE1, kbl.sd1                (Section 4)
+         - kbl.keywords, kbl.criteria1      (Section 5)
+         - probability/odds tables (if prob.checks = 1)
+       
+       From 08_PBA_plots.R:
+         - sim_plot_list                    (Section 2.2)
+           Contains: plot_density_add, plot_hist_facet_add, plot_box_add,
+           plot_violin_add, plot_bias_add, plot_coverage, plot_ci_width,
+           binwidth_add, summary_stats_add
+           If RR/OR: plot_density_mult_geo, plot_hist_facet_mult,
+           plot_box_mult_geo, plot_means_comparison, plot_bias_mult,
+           binwidth_mult, summary_stats_mult
+       
+       From 00_PBA_execution_multiple.R:
+         - measure, measure2, msr.name      (measure info)
+         - prob.checks                      (conditional sections)
+         - PBA.path                         (directory reference)
+         - df.smy.realizations              (for plot metadata)
+       
+       Dynamic interpretation text:
+         - interp_path1, interp_path2       (bias decomposition)
+         - interp_additive, interp_multiplicative
+         - interp_opposing
+     
+     ======================================================================== -->
+
+
+<!-- ========================================================================
+     COVER PAGE
+     ======================================================================== -->
+
+\begin{center}
+  \begingroup
+    \vspace{1.5in}
+    \begin{tabular}{c}
+        \fontsize{16}{16}\selectfont Post-simulation Analysis Report \\
+    \end{tabular}
+  \endgroup
+  
+  \begingroup
+    \vspace{0.25in}
+    \begin{tabular}{c}
+        \fontsize{10}{12}\selectfont Generated using \textit{`r params$software_name`} \\
+        \fontsize{9}{11}\selectfont Version: `r params$software_version` \\
+        \fontsize{9}{11}\selectfont APA citation: `r params$software_doi` \\
+    \end{tabular}
+
+  \endgroup
+\end{center}
+
+\vspace{3.25in}
+\textcolor[RGB]{220,220,220}{\rule{\linewidth}{0.2pt}}
+\vspace{-0.13in}
+
+\begingroup
+  \fontsize{8}{9}\selectfont
+  \hspace{3cm}
+  \renewcommand\arraystretch{1.25}
+  \begin{tabular}{ll}
+    \textbf{Simulation number}           &\ : \quad `r params$file.index.n` \\
+    \textbf{Summary report type}         &\ : \quad Singular \\
+    \textbf{Effect measure of interest}  &\ : \quad `r msr.name` (`r measure2`) \\
+    \textbf{Date report printed}         &\ : \quad `r format(Sys.Date(), '%B %d, %Y')` \\
+    \textbf{Software}                    &\ : \quad `r params$software_name` \\
+    \textbf{Version}                     &\ : \quad `r params$software_version` \\
+    \textbf{Code DOI}                    &\ : \quad `r params$software_doi` \\
+    `r if (!is.na(git_sha)) paste0("\\textbf{Git commit} &\\ : \\quad ", git_sha, " \\\\") else ""`
+  \end{tabular}
+\endgroup
+
+
+\vspace{0.0in}
+\textcolor[RGB]{220,220,220}{\rule{\linewidth}{0.2pt}}
+
+\newpage
+
+
+<!-- ========================================================================
+     TABLE OF CONTENTS
+     ======================================================================== -->
+
+```{=latex}
+\setcounter{tocdepth}{3}
+\renewcommand\cftsecafterpnum{\vskip5pt}
+\tableofcontents
+```
+
+```{=latex}
+\titleformat{\section}[block]
+{\normalfont}
+{{\color{lightgray}\titlerule}\enspace SECTION \thesection\enspace}{.0em}{{\color{lightgray}\titlerule}\\[.5ex]\filcenter\huge\bfseries}
+[\vspace{1ex}{\color{lightgray}\titlerule}]
+```
+
+
+<!-- ========================================================================
+     SETUP CHUNK
+     ======================================================================== -->
+
+```{r setup, echo=FALSE, include=FALSE}
+
+# allow latex to access paths with "\" and " " when it uses \includegraphics{}
+knitr::opts_chunk$set(echo = FALSE,fig.path = "fig_") # this tells knitr to save figures with simple relative paths like `fig_fig_2_2_1-1.pdf` instead of the full absolute path.
+
+# determine if multiplicative scale results should be shown (RR or OR, not RD)
+multiplicative <- (measure != "RD")
+
+# determine if odds-based probability tables should be shown
+odds.checks <- ifelse(prob.checks == 1 & identical(measure, "OR"), 1, 0)
+
+# label for multiplicative measure in table titles
+MULTEXP <- if (multiplicative) paste0("(", measure, ")") else ""
+
+library(knitr)
+```
+
+```{r kable_options, warning=FALSE, message=FALSE}
+# Configure kableExtra options
+# Note: Must set options() in the same .Rmd file before using kableExtra
+options(kableExtra.latex.load_packages = FALSE)
+library(kableExtra)
+options(knitr.kable.NA = '')
+```
+
+
+<!-- ========================================================================
+     SECTION 1: SIMULATION PARAMETERS
+     ======================================================================== -->
+
+\newpage
+\begingroup
+\section{Simulation Parameters}
+\endgroup
+\vspace{0.1in}
+\subsection{Parameters for effects and random variables (set truth vs. observed truth)}
+\vspace{0.1in}
+
+**Table 1.1.1** Set parameters and observed mean estimates for the simulated realizations of true effects
+```{r tbl_1_1_1}
+kbl.params1
+```
+\vspace{0.15in}
+
+**Table 1.1.2** Descriptions and definitions of simulated variables used in the model estimations
+```{r tbl_1_1_2}
+kbl.vardefs1
+```
+
+
+<!-- ========================================================================
+     SECTION 2: SIMULATION RESULTS AND EVALUATION
+     ======================================================================== -->
+
+\newpage
+\begingroup
+\section{Simulation Results and Evaluation}
+\endgroup
+\vspace{0.1in}
+\subsection{Evaluation of chosen models for effect parameter estimation}
+\vspace{0.1in}
+
+**Table 2.1.1** Evaluation of models estimating $\beta_{1}$ (`r measure2`) from the overall simulation study
+```{r tbl_2_1_1}
+kbl.results1
+```
+
+*Interpretation:*
+
+Table 2.1.1 presents evaluation metrics on the additive (log) scale. This is the preferred scale for formal evaluation because the decomposition $\text{MSE} = \text{Var} + \text{Bias}^2$ holds exactly. The log scale is also the natural scale for generalized linear models with log or logit link functions.
+
+`r if(multiplicative){"\\newpage"}`
+`r if(multiplicative){"\\subsection{Presentation on the multiplicative scale}"}`
+`r if(multiplicative){"\\vspace{0.1in}"}`
+```{r mult_intro, eval=multiplicative, results='asis', echo=FALSE}
+cat("
+For interpretability, results are also presented on the multiplicative scale. However, there is no single correct way
+to summarize and evaluate estimators on this scale. The exponentiation $g(\\beta) = e^{\\beta}$ is a nonlinear transformation,
+and different approaches to computing summary statistics (e.g., mean, variance, MSE) yield different results.
+
+We present four approaches below, organized by two choices:
+
+\\begin{enumerate}
+\\item \\textbf{Summary estimator}: 
+\\begin{itemize}
+\\item \\textit{Arithmetic mean}: $\\bar{\\theta}_{mult} = \\frac{1}{r}\\sum_{i=1}^{r} e^{\\hat{\\beta}_{1,i}}$ (mean of exponentiated estimates)
+\\item \\textit{Geometric mean}: $e^{\\bar{\\beta}_1} = \\exp\\left(\\frac{1}{r}\\sum_{i=1}^{r} \\hat{\\beta}_{1,i}\\right)$ (exponentiated mean of log estimates)
+\\end{itemize}
+
+\\item \\textbf{Evaluation metrics}:
+\\begin{itemize}
+\\item \\textit{Empirical}: Variance, bias, and MSE computed directly from the exponentiated estimates
+\\item \\textit{Delta method}: Variance and MSE approximated by transforming additive-scale quantities
+\\end{itemize}
+\\end{enumerate}
+
+\\textbf{Important}: On the multiplicative scale, the decomposition $\\text{MSE} = \\text{Var} + \\text{Bias}^2$ does not hold exactly 
+due to Jensen's inequality and the nonlinearity of exponentiation. However, given the data-generating process in this simulation 
+(where variance is modest and estimates are concentrated near the truth), the approximation $\\text{MSE} \\approx \\text{Var} + \\text{Bias}^2$ 
+is often observed empirically when evaluating the mean, bias, and MSE arithmetically.
+
+")
+```
+
+`r if(multiplicative){"\\newpage"}`
+`r if(multiplicative){"**Table 2.1.2** Arithmetic mean with empirical metrics "}` `r MULTEXP`
+```{r tbl_2_1_2, eval=multiplicative}
+kbl.resultsexp1
+```
+
+`r if(multiplicative){"\\vspace{0.20in}"}`
+`r if(multiplicative){"**Table 2.1.3** Arithmetic mean with delta method metrics "}` `r MULTEXP`
+```{r tbl_2_1_3, eval=multiplicative}
+kbl.resultsarithDM1
+```
+
+`r if(multiplicative){"\\newpage"}`
+`r if(multiplicative){"**Table 2.1.4** Geometric mean with empirical metrics "}` `r MULTEXP`
+```{r tbl_2_1_4, eval=multiplicative}
+kbl.resultsgeoEmp1
+```
+
+`r if(multiplicative){"\\vspace{0.20in}"}`
+`r if(multiplicative){"**Table 2.1.5** Geometric mean with delta method metrics "}` `r MULTEXP`
+```{r tbl_2_1_5, eval=multiplicative}
+kbl.resultsgeo1
+```
+
+`r if(multiplicative){"\\newpage"}`
+```{r mult_summary, eval=multiplicative, results='asis', echo=FALSE}
+cat("
+\\textbf{Summary of multiplicative scale approaches}
+
+\\vspace{0.1in}
+
+\\begin{tabular}{llll}
+\\hline
+Table & Estimator & Metrics & Key features \\\\
+\\hline
+2.1.2 & Arithmetic & Empirical & Mean of $e^{\\hat{\\beta}_i}$; bias as difference \\\\
+2.1.3 & Arithmetic & Delta method & Mean of $e^{\\hat{\\beta}_i}$; Var/MSE transformed \\\\
+2.1.4 & Geometric & Empirical & $e^{\\bar{\\beta}}$; bias as difference \\\\
+2.1.5 & Geometric & Delta method & $e^{\\bar{\\beta}}$; bias as ratio; Var/MSE transformed \\\\
+\\hline
+\\end{tabular}
+
+\\vspace{0.15in}
+
+\\textbf{Notes on interpretation}:
+
+\\begin{itemize}
+\\item The \\textit{arithmetic mean} is larger than the geometric mean due to Jensen's inequality: $E[e^X] > e^{E[X]}$ for non-degenerate $X$.
+\\item The \\textit{geometric mean} corresponds to transforming the additive-scale mean.
+\\item \\textit{Empirical metrics} make no distributional assumptions but do not satisfy $\\text{MSE} = \\text{Var} + \\text{Bias}^2$ exactly.
+\\item \\textit{Delta method metrics} provide a theoretically coherent transformation from the additive scale, valid when variance is modest.
+\\item Coverage in Tables 2.1.4 and 2.1.5 equals the additive-scale coverage because exponentiation preserves interval containment.
+\\end{itemize}
+
+")
+```
+
+`r if(multiplicative){"\\vspace{0.15in}"}`
+```{r delta_derivation, eval=multiplicative, results='asis', echo=FALSE}
+cat("
+\\textbf{Derivation of delta method approximations}
+
+\\vspace{0.1in}
+
+Let $g(\\beta) = e^{\\beta}$. By a first-order Taylor expansion of $g(\\hat{\\beta}_1)$ about $\\beta_1^0$ (the true $\\beta$):
+$$
+e^{\\hat{\\beta}_1} \\approx e^{\\beta_1^0} + e^{\\beta_1^0}(\\hat{\\beta}_1 - \\beta_1^0).
+$$
+
+\\textbf{Variance}: Taking variance of both sides:
+$$
+\\text{Var}(e^{\\hat{\\beta}_1}) \\approx (e^{\\beta_1^0})^2 \\cdot \\text{Var}(\\hat{\\beta}_1) = e^{2\\beta_1^0} \\cdot \\text{Var}_{add}.
+$$
+
+\\textbf{MSE}: Squaring the approximation and taking expectations:
+$$
+E[(e^{\\hat{\\beta}_1} - e^{\\beta_1^0})^2] \\approx (e^{\\beta_1^0})^2 \\cdot E[(\\hat{\\beta}_1 - \\beta_1^0)^2] = e^{2\\beta_1^0} \\cdot \\text{MSE}_{add}.
+$$
+
+These approximations are accurate when the sampling distribution of $\\hat{\\beta}_1$ is concentrated near $\\beta_1^0$ 
+(i.e., when variance is modest), which is typically satisfied in well-designed simulation studies with adequate sample sizes.
+
+")
+```
+
+
+
+<!-- ========================================================================
+     SECTION 2.2: DISTRIBUTION OF ESTIMATES (FIGURES)
+     
+     REQUIRED OBJECTS (from 07_PBA_plots.R via PBA.plots()):
+       - sim_plot_list           (list containing all plots)
+     
+     OBJECTS FROM GLOBAL ENVIRONMENT (already available):
+       - df.smy.realizations     (contains set.Effect.X_Y, realizations count)
+       - measure                 (RD, RR, or OR)
+       - multiplicative          (logical, defined in setup chunk)
+     ======================================================================== -->
+
+```{r plot_setup, echo=FALSE}
+# Extract key values from existing objects
+smry_row <- df.smy.realizations[df.smy.realizations$sim.grps == params$file.index.n, ]
+true_effect_add  <- smry_row[, "set.Effect.X_Y"]
+r_realizations   <- smry_row[, "realizations"]
+true_effect_mult <- if (measure != "RD") exp(true_effect_add) else NA
+
+# Get histogram info from plot list
+n_bins <- sim_plot_list$n_bins
+binwidth_add <- sim_plot_list$binwidth_add
+binwidth_mult <- if (!is.null(sim_plot_list$binwidth_mult)) sim_plot_list$binwidth_mult else NA
+
+# Measure label
+add_label <- if (measure == "RD") "Risk Difference" else if (measure == "RR") "ln(RR)" else "ln(OR)"
+mult_label <- if (measure == "RR") "Risk Ratio" else if (measure == "OR") "Odds Ratio" else NULL
+```
+
+\clearpage
+\subsection{Distribution of effect estimates across realizations}
+\vspace{0.1in}
+
+The following figures display the distribution of effect estimates across all `r format(r_realizations, big.mark = ",")` realizations. These visualizations complement the summary statistics in Tables 2.1.1--2.1.3 by showing the full distributional shape, allowing assessment of skewness, outliers, and the degree of overlap between models.
+
+The set true effect on the additive scale is `r round(true_effect_add, 2)``r if(multiplicative) paste0(" (", measure, " = ", round(true_effect_mult, 2), ")")`.
+
+\vspace{0.2in}
+
+**Figure 2.2.1. Density of effect estimates (`r add_label`)**
+
+*r = `r format(r_realizations, big.mark = ",")` realizations; dashed line = set true effect (`r round(true_effect_add, 2)`)*
+
+```{r fig_2_2_1, fig.width=11, fig.height=6, out.width="100%", message=FALSE, warning=FALSE}
+sim_plot_list$plot_density_add
+```
+
+Overlaid density curves show how the sampling distributions of each estimator compare. The dashed vertical line marks the set true effect. Wider distributions indicate greater variability across realizations.
+
+\clearpage
+
+**Figure 2.2.2. Histograms of effect estimates by model (`r add_label`)**
+
+*Dashed line = set true effect (`r round(true_effect_add, 2)`); `r n_bins` bins*
+
+```{r fig_2_2_2, fig.width=11, fig.height=13, out.width="100%", message=FALSE, warning=FALSE}
+sim_plot_list$plot_hist_facet_add
+```
+
+Each panel shows the distribution of estimates for one model across all realizations. The dashed line marks the set true effect. All panels share the same x-axis and y-axis scales for direct comparison.
+
+\clearpage
+
+**Figure 2.2.3. Boxplot comparison of effect estimates (`r add_label`)**
+
+*Dashed line = set true effect (`r round(true_effect_add, 2)`)*
+
+```{r fig_2_2_3, fig.width=12, fig.height=7, out.width="100%", message=FALSE, warning=FALSE}
+sim_plot_list$plot_box_add
+```
+
+Summary comparison of the six models. The box shows the interquartile range (IQR), the line inside is the median, and whiskers extend to 1.5 times the IQR. Points beyond are potential outliers.
+
+\clearpage
+
+**Figure 2.2.4. Bias relative to set true effect (`r add_label`)**
+
+*Bias = Estimate $-$ Set True Effect; solid line at zero = no bias*
+
+```{r fig_2_2_4, fig.width=12, fig.height=7, out.width="100%", message=FALSE, warning=FALSE}
+sim_plot_list$plot_bias_add
+```
+
+Distribution of the observed bias (Estimated $-$ Set True Effect), for each model. Model 1 should be centered near zero (any deviation is due to random error).
+
+\clearpage
+
+**Figure 2.2.5. 95\% CI coverage by model**
+
+*Grey dashed line = nominal 95\% coverage*
+
+```{r fig_2_2_5, fig.width=12, fig.height=7, out.width="100%", message=FALSE, warning=FALSE}
+sim_plot_list$plot_coverage
+```
+
+Proportion of 95\% confidence intervals (Model 1 through 4) and simulation intervals (Model 5 and 6) that contain the set true effect.
+
+\clearpage
+
+**Figure 2.2.6. Violin plots showing distributional shape (`r add_label`)**
+
+*Lines at 25th, 50th, 75th percentiles; dashed line = set true effect (`r round(true_effect_add, 2)`)*
+
+```{r fig_2_2_6, fig.width=12, fig.height=7, out.width="100%", message=FALSE, warning=FALSE}
+sim_plot_list$plot_violin_add
+```
+
+Violin plots combine a boxplot (showing quartiles) with a kernel density estimate (showing distribution shape). The width of each violin represents the density of estimates at that value.
+
+\clearpage
+
+**Figure 2.2.7. Confidence interval width comparison (`r add_label`)**
+
+*Narrower CIs indicate more precision; wider CIs in PBA models reflect uncertainty propagation*
+
+```{r fig_2_2_7, fig.width=12, fig.height=7, out.width="100%", message=FALSE, warning=FALSE}
+sim_plot_list$plot_ci_width
+```
+
+Model 1-Model 4 have standard model-based (Wald 95\%) CIs. Model 5-Model 6 (PBA) simulation intervals should be wider because they incorporate uncertainty in bias parameters. If Models 5 and or 6 are narrower than Model 1, this may indicate over-correction or misspecified bias distributions.
+
+
+`r if(multiplicative){"\\clearpage"}`
+`r if(multiplicative){"\\subsection{Multiplicative scale results}"}`
+`r if(multiplicative){"\\vspace{0.1in}"}`
+
+`r if(multiplicative) paste0("**Figure 2.2.8. Density curves of exponentiated effect estimates by model (", mult_label, ")**")`
+
+`r if(multiplicative) paste0("*r = ", format(r_realizations, big.mark = ","), " realizations; dashed = set true effect (", round(true_effect_mult, 2), "); dotted = null (1.0)*")`
+
+```{r fig_2_2_8, fig.width=11, fig.height=6, out.width="100%", eval=multiplicative, message=FALSE, warning=FALSE}
+sim_plot_list$plot_density_mult_geo
+```
+
+`r if(multiplicative) "On this scale, the distributions may be right-skewed."`
+
+
+`r if(multiplicative){"\\clearpage"}`
+
+`r if(multiplicative) paste0("**Figure 2.2.9. Histograms of exponentiated effect estimates by model (", mult_label, ")**")`
+
+`r if(multiplicative) paste0("*Dashed = set true effect (", round(true_effect_mult, 2), "); dotted = null (1.0); ", n_bins, " bins*")`
+
+```{r fig_2_2_9, fig.width=11, fig.height=13, out.width="100%", eval=multiplicative, message=FALSE, warning=FALSE}
+sim_plot_list$plot_hist_facet_mult
+```
+
+
+
+`r if(multiplicative){"\\clearpage"}`
+
+`r if(multiplicative) paste0("**Figure 2.2.10. Boxplot of exponentiated effect estimates by model (", mult_label, ")**")`
+
+`r if(multiplicative) paste0("*Dashed = set true effect (", round(true_effect_mult, 2), "); dotted = null (1.0)*")`
+
+```{r fig_2_2_10, fig.width=12, fig.height=7, out.width="100%", eval=multiplicative, message=FALSE, warning=FALSE}
+sim_plot_list$plot_box_mult_geo
+```
+
+
+
+`r if(multiplicative){"\\clearpage"}`
+
+`r if(multiplicative) paste0("**Figure 2.2.11. Geometric vs Arithmetic mean comparison (", mult_label, ")**")`
+
+`r if(multiplicative) paste0("*Dashed lines are the set theoretical true effects (primary effect of interest: ", round(true_effect_mult, 2), ")*")`
+```{r fig_2_2_11, fig.width=12, fig.height=8, out.width="100%", eval=multiplicative, message=FALSE, warning=FALSE}
+sim_plot_list$plot_means_comparison
+```
+
+```{r geo_arith_table, eval=multiplicative, results='asis', echo=FALSE}
+geo_tbl <- sim_plot_list$geo_arith_summary
+
+cat("
+\\begin{center}
+\\small
+\\begin{tabular}{lcccc}
+\\hline
+Model & Geometric & Arithmetic & Set Theoretical True Effect by Model & Closer to Truth \\\\
+\\hline
+")
+for (i in 1:nrow(geo_tbl)) {
+  mod_label <- gsub("\n.*", "", as.character(geo_tbl$Model[i]))
+  cat(sprintf("%s & %.3f & %.3f & %.3f & %s \\\\\n", 
+              mod_label, geo_tbl$Geometric[i], geo_tbl$Arithmetic[i], 
+              geo_tbl$Theo_Mult[i], geo_tbl$Closer[i]))
+}
+cat("\\hline
+\\end{tabular}
+\\end{center}
+
+\\vspace{0.1in}
+")
+```
+
+
+`r if(multiplicative) "This figure compares two methods for summarizing multiplicative scale estimates. The geometric mean, $\\exp\\left(\\frac{1}{r}\\sum_{i=1}^{r}\\ln(\\hat{\\theta}_i)\\right)$, transforms the average from the log scale. The arithmetic mean, $\\frac{1}{r}\\sum_{i=1}^{r}\\exp(\\ln(\\hat{\\theta}_i))$, averages directly on the multiplicative scale. Due to Jensen's inequality, the arithmetic mean is always $\\geq$ the geometric mean for positive values. The table above shows which method produced an estimate closer to the set true effect for each model."`
+
+
+`r if(multiplicative){"\\clearpage"}`
+
+`r if(multiplicative) paste0("**Figure 2.2.12. Bias ratio relative to set true effect (", mult_label, ")**")`
+
+`r if(multiplicative) "*Bias Ratio = Estimate / Set True Effect; solid line at 1.0 = no bias*"`
+
+```{r fig_2_2_12, fig.width=12, fig.height=7, out.width="100%", eval=multiplicative, message=FALSE, warning=FALSE}
+sim_plot_list$plot_bias_mult
+```
+
+`r if(multiplicative) "All realization estimates and the Set True Effect were exponentiated."`
+
+
+<!-- ========================================================================
+     SECTION 3: EVALUATION OF UNCERTAINTY PARAMETERS
+     ======================================================================== -->
+
+\newpage
+\begingroup
+\section{Evaluation of chosen uncertainty parameters}
+\endgroup
+\vspace{0.1in}
+\subsection{Summary of bias parameters}
+\vspace{0.1in}
+
+**Table 3.1.1.** Set and observed distribution parameters of the bias parameters
+```{r tbl_3_1_1}
+kbl.Beta
+```
+
+*Interpretation:*
+
+Table 3.1.1 compares the set (specified) values of sensitivity and specificity against their observed values from the simulation. The "Observed" column shows the mean sensitivity and specificity computed directly from the generated data (i.e., the proportion of truly exposed correctly classified as exposed, and the proportion of truly unexposed correctly classified as unexposed). The Mean, Median, Min, and Max columns summarize the distributions of values drawn from the Beta distributions during the PBA iterations.
+
+What we expect to see:
+
+  - The Observed value should closely match the Set value, confirming that misclassification was applied correctly during data generation.
+  - The Mean of the Beta draws should approximate the Set value, since the Beta distribution was parameterized to have this mean.
+  - The sd (standard deviation) reflects the uncertainty we specified around the bias parameters; narrower distributions indicate more precise prior knowledge.
+  - The Min and Max show the range of plausible values sampled during PBA; extreme values far from the mean may indicate heavy tails or insufficient precision in the Beta parameterization.
+
+What would be concerning:
+
+  - Large discrepancies between Set and Observed values would suggest a problem with how misclassification was applied.
+  - If the Mean of Beta draws differs substantially from the Set value, the Beta parameters ($\alpha$, $\beta$) may have been incorrectly specified.
+  - Very wide ranges (Min to Max) relative to the mean could introduce instability in the bias-adjusted estimates.
+
+\clearpage
+
+**Table 3.1.2.** Comparison of the bias due to confounding across exposure misclassification type (Models 1-4), as well as the mean of the bias due to confounding versus bias due to confounding from the overall mean estimates
+```{r tbl_3_1_2}
+kbl.BC1 
+```
+
+\vspace{0.1in}
+
+**Table 3.1.3.** Comparison of the bias due to misclassification of the exposure across confounding status (Models 1-4), as well as the mean of the bias due to misclassification versus bias due to misclassification from the overall mean estimates
+```{r tbl_3_1_3}
+kbl.MC1 
+```
+
+\clearpage
+
+**Table 3.1.4.** Total bias decomposition of Models 1-4 (Additive Scale)
+```{r tbl_3_1_4_add}
+kbl.totl.bias.add
+```
+
+\vspace{0.1in}
+*Model Reference (Additive Scale):*
+```{r tbl_3_1_4b_ref}
+kbl.model.ref.add
+```
+
+```{r bias_interp_add, results='asis', echo=FALSE}
+bi <- bias_interpretation
+
+cat(paste0("
+*Interpretation (Additive Scale):*
+
+- Path 1: Confounding bias (", sprintf("%.3f", bi$BC_if_MC_DNE), ") + Misclassification bias (", 
+  sprintf("%.3f", bi$MC_if_BC_Unadj), ") = ", sprintf("%.3f", bi$Total_Bias_Add), "
+- Path 2: Misclassification bias (", sprintf("%.3f", bi$MC_if_BC_Adj), ") + Confounding bias (", 
+  sprintf("%.3f", bi$BC_if_MC_Unadj), ") = ", sprintf("%.3f", bi$Total_Bias_Add), "
+
+**Direction:** Confounding bias pulls the estimate ", bi$BC_direction, ", while misclassification bias pulls the estimate ", bi$MC_direction, ".
+
+**Combined effect:** In this simulation, confounding and misclassification biases from the data-generating process ", bi$direction_text, "
+"))
+```
+
+`r if(measure != "RD"){"\\clearpage"}`
+
+`r if(measure != "RD"){"**Table 3.1.5.** Total bias decomposition of Models 1-4 (Multiplicative Scale)"}`
+```{r tbl_3_1_5_mult, eval=(measure != "RD")}
+kbl.totl.bias.mult
+```
+
+`r if(measure != "RD"){"\\vspace{0.1in}"}`
+
+`r if(measure != "RD"){"*Model Reference (Multiplicative Scale):*"}`
+```{r tbl_3_1_5b_ref, eval=(measure != "RD")}
+kbl.model.ref.mult
+```
+
+```{r bias_interp_mult, results='asis', echo=FALSE, eval=(measure != "RD")}
+bi <- bias_interpretation
+
+cat(paste0("
+*Interpretation (Multiplicative Scale):*
+
+- Path 1: Confounding bias (", sprintf("%.3f", bi$BC_if_MC_DNE_mult), ") x Misclassification bias (", 
+  sprintf("%.3f", bi$MC_if_BC_Unadj_mult), ") = ", sprintf("%.3f", bi$Total_Bias_Mult), "
+- Path 2: Misclassification bias (", sprintf("%.3f", bi$MC_if_BC_Adj_mult), ") x Confounding bias (", 
+  sprintf("%.3f", bi$BC_if_MC_Unadj_mult), ") = ", sprintf("%.3f", bi$Total_Bias_Mult), "
+
+**Direction:** Confounding bias ", bi$BC_direction_mult, ", while misclassification bias ", bi$MC_direction_mult, ".
+
+**Combined effect:** In this simulation, confounding and misclassification biases from the data-generating process ", bi$direction_text_mult, "
+"))
+```
+
+\clearpage
+
+**Table 3.1.6.** PBA Review: Bias correction evaluation (Additive Scale)
+```{r tbl_3_1_6_pba}
+kbl.pba.effect.add
+```
+
+```{r pba_interp_add, results='asis', echo=FALSE}
+pi <- pba_interpretation
+
+cat(paste0("
+*Interpretation:*
+
+**Confounding Adjusted (Model 6 vs Model 1):**
+The original misclassification bias was ", sprintf("%.3f", pi$MC_bias_BC_adj), 
+". PBA removed ", sprintf("%.3f", pi$MC_bias_removed_BC_adj), 
+" of this bias (", sprintf("%.1f", pi$pct_corrected_BC_adj), "\\%), ",
+"leaving a residual bias of ", sprintf("%.3f", pi$PBA_residual_BC_adj), ".
+
+**Confounding Unadjusted (Model 5 vs Model 2):**
+The original misclassification bias was ", sprintf("%.3f", pi$MC_bias_BC_unadj), 
+". PBA removed ", sprintf("%.3f", pi$MC_bias_removed_BC_unadj), 
+" of this bias (", sprintf("%.1f", pi$pct_corrected_BC_unadj), "\\%), ",
+"leaving a residual bias of ", sprintf("%.3f", pi$PBA_residual_BC_unadj), ".
+
+**Notice**: The misclassification bias corrected by PBA is the same amount regardless of confounding status. This is because our misclassification adjustment (PBA based on sensitivity/specificity) is not informed about or interact with the confounder, it only adjust the exposure misclassification.
+"))
+```
+
+`r if(measure != "RD"){"\\vspace{0.15in}"}`
+
+`r if(measure != "RD"){"**Table 3.1.7.** PBA Review: Bias correction evaluation (Multiplicative Scale)"}`
+```{r tbl_3_1_7_pba_mult, eval=(measure != "RD")}
+kbl.pba.effect.mult
+```
+
+```{r pba_interp_mult, results='asis', echo=FALSE, eval=(measure != "RD")}
+pi <- pba_interpretation
+
+cat(paste0("
+*Interpretation (Multiplicative Scale):*
+
+**Confounding Adjusted:** The original MC bias ratio was ", sprintf("%.3f", pi$MC_bias_BC_adj_mult), 
+". After PBA, the residual bias ratio is ", sprintf("%.3f", pi$PBA_residual_BC_adj_mult), 
+" (1.0 = no bias).
+
+**Confounding Unadjusted:** The original MC bias ratio was ", sprintf("%.3f", pi$MC_bias_BC_unadj_mult), 
+". After PBA, the residual bias ratio is ", sprintf("%.3f", pi$PBA_residual_BC_unadj_mult), 
+" (1.0 = no bias).
+"))
+```
+
+
+
+<!-- ========================================================================
+     SECTION 3.2: IMPOSSIBLE VALUES
+     ======================================================================== -->
+
+\clearpage
+\subsection{Impossible values produced during PBA iterations}
+\vspace{0.05in}
+
+**Table 3.2.1.** Impossible value types observed during the PBA for the bias parameters
+```{r tbl_3_2_1}
+kbl.imp1
+```
+\vspace{0.1in}
+
+**Table 3.2.2.** Impossible values by cells for two sources of uncertainty in PBA
+```{r tbl_3_2_2}
+kbl.imp2
+```
+
+*Interpretation:*
+
+Tables 3.2.1 and 3.2.2 summarize the frequency of impossible values encountered during the probabilistic bias analysis. Impossible values arise when the combination of sampled sensitivity, specificity, and observed cell counts produce invalid results (e.g., negative cell frequencies, division by zero, or undefined values).
+
+Table 3.2.1 shows impossible values at the bias parameter level—specifically, how often the sampled sensitivity or specificity values were NA or exceeded 1 (which should never occur with proper Beta distribution parameterization).
+
+Table 3.2.2 shows impossible values at the 2×2 cell level during the bias adjustment process:
+
+- Columns $a_1 - d_1$ represent the bias-adjusted cell frequencies after incorporating uncertainty around sensitivity and specificity (Source 1: bias parameter uncertainty).
+- Columns $a_2 - d_2$ represent the expected cell counts after additional adjustment (Source 2: sampling error in expected cell counts).
+- Cell notation: $a$ = cases/exposed, $b$ = cases/unexposed, $c$ = non-cases/exposed, $d$ = non-cases/unexposed.
+
+What we expect to see:
+
+- Ideally, all frequencies and percentages should be 0 (or very close to 0), indicating that the chosen bias parameters and sample size produce stable, valid estimates across all PBA iterations.
+- Small percentages of impossible values (e.g., <1%) are generally acceptable and those iterations are simply excluded from the final estimates.
+
+What would be concerning:
+
+- High percentages of impossible values suggest a fundamental problem with the simulation parameters. Common causes include:
+  - Sensitivity or specificity values that are too low relative to the exposure prevalence
+  - Small sample sizes combined with rare outcomes or exposures
+  - Beta distribution parameters that allow extreme draws (e.g., very small $\alpha$ or $\beta$)
+  - Cell distributions incompatible with se/sp (see in 02_warn_err_fatal_check.R)
+- If impossible values occur predominantly in specific cells (e.g., always cell "$a$"), this may indicate sparse data in that stratum.
+- A large number of removed observations reduces the effective number of PBA iterations and may compromise the reliability of the bias-adjusted confidence intervals.
+
+
+<!-- ========================================================================
+     SECTION 4: SIMULATION QUALITY CONTROL
+     ======================================================================== -->
+
+\newpage
+\begingroup
+\section{Simulation Quality Control}
+\endgroup
+\vspace{0.1in}
+\subsection{Methods used to compute evaluation estimates}
+\vspace{0.05in}
+
+**Table 4.1.1.** Mean squared error (MSE) of $\hat{\beta_1}$ ($\hat{\theta_k}$) by model and computation type
+```{r tbl_4_1_1}
+kbl.MSE1
+```
+
+*Interpretation:*
+
+Table 4.1.1 compares two mathematically equivalent methods of computing MSE:
+
+- Direct computation: $\text{MSE} = \frac{1}{k}\sum_{j=1}^{k}(\hat{\theta}_j - \theta)^2$
+- Bias-variance decomposition: $\text{MSE} = \text{Var}(\hat{\theta}) + \text{Bias}(\hat{\theta})^2$
+
+The Difference column should contain values very close to zero (e.g., $< 10^{-5}$), confirming computational consistency.
+
+\newpage
+\subsection{Estimates from overall simulation compared to mean of iterated estimates}
+\vspace{0.1in}
+
+**Table 4.2.1.** Comparison of the standard error of the mean ($\hat{\beta_1}$) and mean of the standard errors
+```{r tbl_4_2_1}
+kbl.sd1
+```
+
+*Interpretation:*
+
+Table 4.2.1 compares two measures of variability:
+
+- Empirical standard error: $\text{sd}(\hat{\beta}_{1,1}, \ldots, \hat{\beta}_{1,k})$; the actual variability observed across realizations
+- Model-based standard error: $\text{mean}(\hat{\sigma}_1, \ldots, \hat{\sigma}_k)$; what the model estimates the variability to be
+
+What we expect:
+
+- These should be reasonably close (within ~5-10%), indicating well-calibrated standard errors.
+- For PBA models (5 and 6), we may expect larger standard errors than unadjusted models because PBA incorporates additional uncertainty.
+
+What would be concerning:
+
+- Empirical standard error much greater than Model-based standard error: potentially underestimated uncertainty and could lead to coverage below 95%
+- Empirical standard error much less than Model-based standard error: potentially overestimated uncertainty and could lead to overly conservative CIs
+
+
+<!-- ========================================================================
+     SECTION 5: APPENDIX
+     ======================================================================== -->
+
+\newpage
+\begingroup
+\section{Appendix}
+\endgroup
+
+\subsection{Keywords and phrases}
+**Table 5.1.1.** Keywords and phrases throughout this report
+```{r tbl_5_1_1}
+kbl.keywords
+```
+
+\vspace{0.1in}
+\subsection{Analytic equations and explanations}
+**Table 5.2.1.** Arithmetic criteria used for evaluating models estimating $\theta$ ($\beta_{1}$) from the simulation study
+```{r tbl_5_2_1}
+kbl.criteria1
+```
+
+
+<!-- ========================================================================
+     CONDITIONAL APPENDIX SECTIONS
+     ======================================================================== -->
+
+`r if(prob.checks){"\\clearpage"}`
+```{r child_prob, child='TEXT_TBL_01_ProbabilityInfo_DAG_Variables.Rmd', eval = prob.checks}
+```
+
+`r if(prob.checks){"\\clearpage"}`
+```{r child_odds, child='TEXT_TBL_02_OddsInfo_DAG_Variables.Rmd', eval = odds.checks}
+```
+
+
+<!-- ========================================================================
+     EXPLANATORY TEXT SECTIONS
+     ======================================================================== -->
+
+\clearpage
+\subsection{A note on the bias due to confounding}
+\vspace{0.1in}
+```{r child_confounding, child="TEXT_01_BiasDueToConfounding_Explanations.Rmd", eval=TRUE}
+```
+
+\vspace{0.1in}
+\subsection{A note on the bias due to misclassification}
+\vspace{0.1in}
+```{r child_misclass, child="TEXT_02_BiasDueToMisclassification_Explanations.Rmd", eval=TRUE}
+```
+
+`r if(multiplicative){"\\subsection{A note on the multiplicative scale calculations}"}`
+`r if(multiplicative){"\\vspace{0.1in}"}`
+```{r child_multiplicative, child='TEXT_03_MultiplicativeExplanations.Rmd', eval = multiplicative}
+```
+
+
+<!-- ========================================================================
+     DIRECTORY AND FILE REFERENCES
+     ======================================================================== -->
+
+\clearpage
+\subsection{Directory and file references}
+\vspace{0.1in}
+\textbf{Directory}
+
+`r PBA.path`
+
+\vspace{0.1in}
+\textbf{Filenames}
+```{r file_list}
+knitr::kable(
+  col.names = NULL,
+  align    = "l",
+  booktabs = TRUE,
+  format   = "latex",
+  escape   = TRUE,
+  linesep  = "\\addlinespace",
+  data.frame(
+    fl = unlist(list.files(
+      path         = PBA.path,
+      pattern      = ".R$|.Rmd$",
+      all.files    = FALSE,
+      full.names   = FALSE,
+      recursive    = FALSE,
+      include.dirs = FALSE
+    ))
+  )
+) %>%
+  sub("\\\\bottomrule", "", .) %>%
+  sub("\\\\toprule", "", .) %>%
+  row_spec(0, hline_after = FALSE)
+```
+
+
+<!-- ========================================================================
+     COMPLETION MESSAGE
+     ======================================================================== -->
+
+```{r completion_message, include=FALSE, echo=FALSE}
+message("EXECUTED R.Markdown: 09_PBA_render.Rmd")
+```

@@ -1,0 +1,53 @@
+---
+output:
+  pdf_document: default
+---
+
+Let the \underline{bias due to confounding} be represented by the symbol $\delta_{c}$. 
+The bias due to confounding is the difference between the effect of the exposure on 
+the outcome in a model that adjusts for confounding versus one that does not.
+
+In our simulation, we estimate this bias as:
+$$
+\hat{\delta}_{c} = \hat{\alpha}_{1} - \hat{\beta}_{1}
+$$
+
+where $\hat{\alpha}_{1}$ and $\hat{\beta}_{1}$ are the estimated coefficients for 
+the exposure effect from the following models:
+
+\begingroup
+  \def\arraystretch{2.0}
+  \hspace{6cm}
+  \begin{tabular}{ll}
+    Adjusted:   & $f(\theta) = \alpha_0 + \alpha_{1}X + \alpha_{2}C$ \\
+    Unadjusted: & $f(\theta) = \beta_0 + \beta_{1}X$ \\
+  \end{tabular}
+\endgroup
+
+where $\theta$ represents the effect measure of interest ($OR$, $RR$, or $RD$), and 
+$f$ is the corresponding link function: $\text{logit}[\Pr(Y)]$ for $OR$, 
+$\ln[\Pr(Y)]$ for $RR$, or $\Pr(Y)$ for $RD$.
+
+In the absence of confounding, $E[\hat{\delta}_{c}] = 0$. When confounding is present, 
+$E[\hat{\delta}_{c}] \neq 0$, reflecting the omitted variable bias in $\hat{\beta}_{1}$.
+
+The variables in the equations above represent accurately measured data (no 
+misclassification or when measurement error does not exist). This is the ideal 
+case though. In real-life we likely observe the data with measurement error of 
+some kind. In this simulation non-differential (and independent) 
+exposure misclassification is generated. So the bias due to confounding was calculated with 
+the same equation, except now the models are:
+
+\begingroup
+  \def\arraystretch{2.0}
+  \hspace{6cm}
+  \begin{tabular}{l}
+    $f(\hat{\theta}) = \hat{\alpha_0}+\hat{\alpha_{1}}X^{*}+\hat{\alpha_{2}}C$ \\
+    $f(\hat{\theta}) = \hat{\beta_0}+\hat{\beta_{1}}X^{*}$ \\
+  \end{tabular}
+\endgroup
+
+where $X^*$ is the misclassified exposure.
+
+
+

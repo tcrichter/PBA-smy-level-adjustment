@@ -1,0 +1,131 @@
+---
+output:
+  pdf_document: default
+---
+
+**Notation.** Let $\hat{\beta}$ denote an effect estimate on the log scale (e.g., $\ln(\widehat{OR})$ or $\ln(\widehat{RR})$), with true value $\beta$. Let $\hat{\theta} = \exp(\hat{\beta})$ denote the corresponding estimate on the multiplicative scale (e.g., $\widehat{OR}$ or  $\widehat{RR}$), with true value $\theta = \exp(\beta)$.
+
+Let $n$ be the sample size (with $i$ indexing individual observations) in each of the $k$ replications in the simulation.
+
+For each replication $r$, the regression model produces a single estimate $\hat{\beta}_r$ (the coefficient from the GLM). Thus, across the entire simulation, we obtain $k$ estimates: $\hat{\beta}_1, \hat{\beta}_2, \ldots, \hat{\beta}_k$.
+
+Our summary estimate on the additive (log) scale is the arithmetic mean:
+
+\begin{center}
+$\bar{\beta} = \frac{1}{k} \sum_{r=1}^{k} \hat{\beta}_{r}$, where $E[\bar{\beta}] = \beta$
+\end{center}
+
+\vspace{0.15in}
+\textbf{Two approaches to summarizing on the multiplicative scale:}
+
+\textbf{1. Geometric mean:} Exponentiate the mean of the log-scale estimates:
+$$
+\exp(\bar{\beta}) = \exp\left(\frac{1}{k} \sum_{r=1}^{k} \hat{\beta}_{r}\right) = \left(\prod_{r=1}^{k} \exp(\hat{\beta}_r)\right)^{1/k} = \left(\prod_{r=1}^{k} \hat{\theta}_r\right)^{1/k}
+$$
+
+\textbf{2. Arithmetic (algebraic) mean:} Exponentiate each estimate, then take the mean:
+$$
+\bar{\theta}_{arith} = \frac{1}{k} \sum_{r=1}^{k} \exp(\hat{\beta}_{r}) = \frac{1}{k} \sum_{r=1}^{k} \hat{\theta}_r
+$$
+
+\vspace{0.15in}
+\textbf{These two approaches are not mathematically equivalent:}
+$$
+\exp\left(\frac{1}{k} \sum_{r=1}^{k} \hat{\beta}_{r}\right) \ne \frac{1}{k} \sum_{r=1}^{k} \exp(\hat{\beta}_{r})
+$$
+
+This inequality holds because exponentiation is a convex function. By [Jensen's inequality](https://en.wikipedia.org/wiki/Jensen%27s_inequality), the arithmetic mean of exponentiated values will always be greater than or equal to the exponentiation of the arithmetic mean:
+
+$$
+\frac{1}{k} \sum_{r=1}^{k} \exp(\hat{\beta}_{r}) \ge \exp\left(\frac{1}{k} \sum_{r=1}^{k} \hat{\beta}_{r}\right)
+$$
+or
+
+$$
+E[\exp(X)] \ge \exp(E[X])
+$$
+
+\vspace{0.15in}
+\textbf{For the calculation of biases on the multiplicative scale}, if we have two log-scale estimates $\hat{\alpha}$ and $\hat{\beta}$, then:
+
+$$
+\exp(\hat{\alpha} - \hat{\beta}) = \frac{\exp(\hat{\alpha})}{\exp(\hat{\beta})}
+$$
+
+Thus, on the multiplicative scale, bias is expressed as a ratio rather than a difference.
+
+\vspace{0.15in}
+The differences between the approaches may be small when effect sizes are modest, but they become more pronounced with larger effects or more variable estimates. The R code below demonstrates this with simple examples.
+
+\newpage
+```{r, echo=T, eval=T, include=T}
+# Example 1: Small log-scale values (close to 0)
+# The two approaches give very similar results
+log_ests <- c(0.693, 0.689, 0.695)
+c(geometric = exp(mean(log_ests)),
+  arithmetic = mean(exp(log_ests)))
+
+# Example 2: Moderate log-scale values
+# Difference becomes more apparent
+log_ests <- c(1.2, 1.1, 1.3)
+c(geometric = exp(mean(log_ests)),
+  arithmetic = mean(exp(log_ests)))
+
+# Example 3: Large log-scale values (unrealistic for epidemiology, but illustrative)
+# Difference is substantial
+log_ests <- c(2, 3, 1.5)
+c(geometric = exp(mean(log_ests)),
+  arithmetic = mean(exp(log_ests)))
+```
+
+\vspace{0.15in}
+The following code demonstrates this with a simulation of 10,000 replications, each with a sample size of 1,000.
+
+```{r, echo=T, eval=F, include=T}
+#===============================================================================  
+# Simulation code to demonstrate geometric vs. arithmetic mean
+#===============================================================================
+
+set.seed(22)
+run.test <- function(
+    n             = 10^3,
+    intercept.X   = -1.70,
+    intercept.Y   = -2.00,
+    Effect.X_Y    = 1.10,
+    Effect.C_Y    = 0.50,
+    Effect.C_X    = 3.00,
+    Prevalence.C  = 0.50,
+    sensitivity.X = 0.90,
+    specificity.X = 0.95
+) {
+  
+  # Transform effects to log scale for data generation
+  t.Effect.C_X <- log(Effect.C_X)
+  t.Effect.C_Y <- log(Effect.C_Y)
+  t.Effect.X_Y <- log(Effect.X_Y)
+  
+  # Generate variables in causal order
+  C <- rbinom(n = n, size = 1, prob = Prevalence.C)
+  X <- rbinom(n = n, size = 1, prob = boot::inv.logit(intercept.X + t.Effect.C_X * C))
+  Y <- rbinom(n = n, size = 1, prob = boot::inv.logit(intercept.Y + t.Effect.C_Y * C + t.Effect.X_Y * X))
+  
+  # Apply misclassification
+  prX <- ifelse(X == 1, sensitivity.X, 1 - specificity.X)
+  S <- rbinom(n = n, size = 1, prob = prX)
+  
+  dset <- data.frame(C, X, Y, S)
+  
+  return(glm(Y ~ X + C, data = dset, family = binomial())[["coefficients"]][["X"]])
+}
+
+# Run simulation
+sim <- replicate(n = 10^4, simplify = FALSE, expr = run.test())
+log_estimates <- unlist(sim)
+
+# Compare the two approaches
+cat("Geometric mean (exp of mean log):", exp(mean(log_estimates)), "\n")
+cat("Arithmetic mean (mean of exp):   ", mean(exp(log_estimates)), "\n")
+cat("True OR:                         ", 1.10, "\n")
+
+# Result: "1.091... vs. 1.131..."
+```

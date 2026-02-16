@@ -1,0 +1,74 @@
+---
+output:
+  pdf_document: default
+---
+
+Let the \underline{bias due to misclassification} be represented by the symbol $\delta_{m}$. 
+The bias due to misclassification is the difference between the effect of the exposure 
+on the outcome in a model using the true exposure versus one using the misclassified exposure.
+
+In the simulation, that bias is estimated as:
+$$
+\hat{\delta}_{m} = \hat{\alpha}_{1} - \hat{\beta}_{1}
+$$
+
+where $\hat{\alpha}_{1}$ and $\hat{\beta}_{1}$ are the estimated coefficients for the exposure effect from the following models:
+
+\begingroup
+  \def\arraystretch{2.0}
+  \hspace{6cm}
+  \begin{tabular}{ll}
+    True exposure:          & $f(\theta) = \alpha_0 + \alpha_{1}X + \alpha_{2}C$ \\
+    Misclassified exposure: & $f(\theta) = \beta_0 + \beta_{1}X^{*} + \beta_{2}C$ \\
+  \end{tabular}
+\endgroup
+
+where $\theta$ represents the effect measure of interest ($OR$, $RR$, or $RD$), and 
+$f$ is the corresponding link function: $\text{logit}[\Pr(Y)]$ for $OR$, 
+$\ln[\Pr(Y)]$ for $RR$, or $\Pr(Y)$ for $RD$.
+
+In the absence of misclassification (i.e., $Se_X = Sp_X = 1$, so $X^{*} = X$), 
+$E[\hat{\delta}_{m}] = 0$. When misclassification is present, $E[\hat{\delta}_{m}] \neq 0$, 
+reflecting the attenuation (or, in some cases, exaggeration) of the exposure-outcome 
+association due to measurement error in $X$.
+
+Additionally, $X^*$ is the misclassified exposure. Given the equation for the bias
+that is due to misclassification, we can calculate it from the perspective of two
+different pairs of models. The ones above, where confounding is adjusted for, 
+and then also the ones below, where there is no adjustment for confounding. 
+That is, from the models:
+
+\begingroup
+  \def\arraystretch{2.0}
+  \hspace{6cm}
+  \begin{tabular}{l}
+    $f(\hat{\theta}) = \hat{\alpha_0}+\hat{\alpha_{1}}X$ \\
+    $f(\hat{\theta}) = \hat{\beta_0}+\hat{\beta_{1}}X^{*}$ \\
+  \end{tabular}
+\endgroup
+
+Although, the values computed from these two different pairs of models will not 
+be the same. If the adjustment for misclassification is done correctly, then we 
+could estimate the amount of misclassification alike the two pairs of models above, 
+but instead using the models
+
+\begingroup
+  \def\arraystretch{2.0}
+  \hspace{6cm}
+  \begin{tabular}{l}
+    $f(\hat{\theta}) = \hat{\alpha_0}+\hat{\alpha_{1}}X^{*}_{adj}+\hat{\alpha_{2}}C$ \\
+    $f(\hat{\theta}) = \hat{\beta_0}+\hat{\beta_{1}}X^{*}+\hat{\alpha_{2}}C$ \\
+  \end{tabular}
+\endgroup
+
+or 
+
+\begingroup
+  \def\arraystretch{2.0}
+  \hspace{6cm}
+  \begin{tabular}{l}
+    $f(\hat{\theta}) = \hat{\alpha_0}+\hat{\alpha_{1}}X^{*}_{adj}$ \\
+    $f(\hat{\theta}) = \hat{\beta_0}+\hat{\beta_{1}}X^{*}$ \\
+  \end{tabular}
+\endgroup
+

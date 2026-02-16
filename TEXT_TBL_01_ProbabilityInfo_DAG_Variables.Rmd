@@ -1,0 +1,31 @@
+---
+output:
+  pdf_document: default
+---
+
+\subsection{Set and observed probabilities}
+\vspace{0.1in}
+
+Comparing all marginal, conditional, and joint probabilities, (respectively) 
+across misclassification status. Probabilities $\Pr(X)$, $\Pr(X|C=0)$, and $\Pr(X|C=1)$ 
+will determine the minimum possible sensitivity and specificity for misclassification 
+without a large proportion of the iterations resulting in impossible values during 
+the probabilistic bias analyses (may result in unreliable estimation).
+
+\vspace{0.1in}
+**Table 5.3.1** Marginal Probabilities
+```{r}
+get("kbl.margn.probs",envir = .GlobalEnv)
+```
+
+\vspace{0.1in}
+**Table 5.3.2** Conditional Probabilities
+```{r}
+get("kbl.condt.probs",envir = .GlobalEnv)
+```
+
+\newpage
+**Table 5.3.3** Joint Probabilities
+```{r}
+get("kbl.joint.probs",envir = .GlobalEnv)
+```

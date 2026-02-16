@@ -1,0 +1,28 @@
+---
+output:
+  pdf_document: default
+---
+
+\subsection{Set and observed odds}
+\vspace{0.1in}
+
+Comparing all marginal, conditional, and joint odds, (respectively) across 
+misclassification status.
+
+\vspace{0.1in}
+**Table 5.3.4** Marginal Odds
+```{r}
+get("kbl.margn.odds",envir = .GlobalEnv)
+```
+
+\vspace{0.1in}
+**Table 5.3.5** Conditional Odds
+```{r}
+get("kbl.condt.odds",envir = .GlobalEnv)
+```
+
+\newpage
+**Table 5.3.6** Joint Odds
+```{r}
+get("kbl.joint.odds",envir = .GlobalEnv)
+```
